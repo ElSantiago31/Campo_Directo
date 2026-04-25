@@ -439,12 +439,20 @@ function closeQuantityModal() {
 
 function confirmQuantitySelection() {
     const productId = parseInt(document.getElementById('quantityProductId').value);
-    const quantity = parseFloat(document.getElementById('quantityInput').value);
+    const inputVal = document.getElementById('quantityInput').value;
+    const quantity = parseFloat(inputVal);
     const product = allMarketplaceProducts.find(p => p.id === productId);
 
     if (!product) return;
 
     const maxStock = product.stock_disponible || product.cantidad_disponible || 0;
+    
+    // Validación estricta de números enteros (CP-05)
+    if (!Number.isInteger(quantity) || inputVal.includes('.') || inputVal.includes(',')) {
+        showNotification('Solo se permiten cantidades enteras (sin decimales)', 'error');
+        return;
+    }
+    
     if (quantity <= 0 || quantity > maxStock) {
         showNotification('Cantidad inválida o superior al stock disponible', 'error');
         return;

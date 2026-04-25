@@ -40,10 +40,15 @@ class DetallePedidoCreateSerializer(serializers.ModelSerializer):
         fields = ['producto', 'cantidad']
     
     def validate_cantidad(self, value):
-        """La cantidad debe ser un numero positivo valido"""
+        """La cantidad debe ser un numero positivo entero valido"""
         if value is None or value <= 0:
             raise serializers.ValidationError(
                 "La cantidad debe ser un numero positivo."
+            )
+        # Validacion estricta de enteros (CP-05)
+        if value % 1 != 0:
+            raise serializers.ValidationError(
+                "Solo se admiten cantidades enteras para cajas/bultos/kilogramos."
             )
         return value
 
