@@ -7,8 +7,9 @@ from django.db import models
 from django.core.validators import RegexValidator
 from utils.file_handlers import profile_image_handler, validate_image_file
 from decimal import Decimal
-
-
+import io
+from PIL import Image as PilImage
+from django.core.files.base import ContentFile
 class UsuarioManager(BaseUserManager):
     """
     Manager personalizado para el modelo Usuario
@@ -193,6 +194,41 @@ class Usuario(AbstractUser):
     def get_short_name(self):
         """Retorna el nombre corto"""
         return self.nombre
+
+    def save(self, *args, **kwargs):
+        """
+        Interviene el guardado para comprimir automáticamente el avatar a WebP
+        (Caso de Prueba 09 - Optimización WebP)
+        """
+        if self.avatar and not self.avatar.name.endswith('.webp'):
+            try:
+                img = PilImage.open(self.avatar)
+                
+                # Conservar modo RGBA para transparencias, sino RGB
+                if img.mode not in ('RGB', 'RGBA'):
+                    img = img.convert('RGB')
+                
+                # Redimensionar (máx 400x400 para avatares)
+                img.thumbnail((400, 400), PilImage.LANCZOS)
+                
+                # Guardar en memoria como WebP
+                buffer = io.BytesIO()
+                img.save(buffer, format='WEBP', quality=85, optimize=True)
+                buffer.seek(0)
+                
+                # Reemplazar el archivo con el WebP comprimido
+                nombre_sin_ext = self.avatar.name.rsplit('.', 1)[0]
+                nuevo_nombre = f"{nombre_sin_ext.split('/')[-1]}.webp"
+                self.avatar.save(
+                    nuevo_nombre,
+                    ContentFile(buffer.read()),
+                    save=False  # Evitar recursión
+                )
+            except Exception as e:
+                import logging
+                logging.error(f"Error optimizando avatar WebP: {str(e)}")
+                
+        super().save(*args, **kwargs)
     
     @property
     def is_campesino(self):
