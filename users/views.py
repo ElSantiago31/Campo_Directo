@@ -331,7 +331,7 @@ class CampesinoResenasView(APIView):
                 'calificacion': pedido.calificacion_comprador,
                 'comentario': pedido.comentario_calificacion or '',
                 'comprador_nombre': nombre_corto,
-                'fecha': pedido.fecha_completado.strftime('%d/%m/%Y') if pedido.fecha_completado else '',
+                'fecha': pedido.fecha_completado.strftime('%Y-%m-%d') if pedido.fecha_completado else '',
                 'productos': productos_comprados,
             })
 
@@ -371,7 +371,7 @@ class MisResenasCompradorView(APIView):
                 'calificacion': pedido.calificacion_campesino,
                 'comentario': pedido.comentario_calificacion or '',
                 'campesino_nombre': nombre_corto,
-                'fecha': pedido.fecha_completado.strftime('%d/%m/%Y') if pedido.fecha_completado else '',
+                'fecha': pedido.fecha_completado.strftime('%Y-%m-%d') if pedido.fecha_completado else '',
             })
 
         # Calcular promedio REAL desde los pedidos, no desde el campo del modelo
