@@ -423,17 +423,25 @@ class PinRecoveryRequestView(APIView):
                       f'Este código expirará en 15 minutos.\n\n' \
                       
             try:
-                send_mail(
-                    subject,
-                    message,
-                    settings.DEFAULT_FROM_EMAIL,
-                    [email],
-                    fail_silently=False,
-                )
+                import threading
+                
+                def send_recovery_email():
+                    try:
+                        send_mail(
+                            subject,
+                            message,
+                            settings.DEFAULT_FROM_EMAIL,
+                            [email],
+                            fail_silently=False,
+                        )
+                    except Exception as e:
+                        print(f'Error enviando PIN de recuperación: {e}')
+                        
+                threading.Thread(target=send_recovery_email).start()
                 return Response({'message': 'Código enviado exitosamente a tu correo.'})
             except Exception as e:
                 return Response(
-                    {'error': 'Error al enviar el correo. Por favor intenta más tarde.'},
+                    {'error': 'Error al iniciar el envío del correo. Por favor intenta más tarde.'},
                     status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
                 

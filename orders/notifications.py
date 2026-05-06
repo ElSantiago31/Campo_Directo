@@ -14,23 +14,31 @@ from django.conf import settings
 logger = logging.getLogger('campo_directo')
 
 
+import threading
+
 def _enviar_correo_seguro(asunto: str, mensaje_txt: str, destinatario: str, html_mensaje: str = None):
     """
     Wrapper seguro para envío de correos. Si falla, solo registra el error
     sin interrumpir el flujo principal de la aplicación.
+    Ahora utiliza Threading para enviar el correo en segundo plano y no bloquear
+    el hilo principal (worker) de Django, permitiendo mayor concurrencia.
     """
-    try:
-        send_mail(
-            subject=asunto,
-            message=mensaje_txt,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[destinatario],
-            html_message=html_mensaje,
-            fail_silently=False,
-        )
-        logger.info(f'Correo enviado a {destinatario}: {asunto}')
-    except Exception as e:
-        logger.error(f'Error enviando correo a {destinatario}: {str(e)}')
+    def send_email_task():
+        try:
+            send_mail(
+                subject=asunto,
+                message=mensaje_txt,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[destinatario],
+                html_message=html_mensaje,
+                fail_silently=False,
+            )
+            logger.info(f'Correo enviado a {destinatario}: {asunto}')
+        except Exception as e:
+            logger.error(f'Error enviando correo a {destinatario}: {str(e)}')
+            
+    # Iniciar el envío en un hilo en segundo plano
+    threading.Thread(target=send_email_task).start()
 
 
 def notificar_nuevo_pedido(pedido):
